@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Resume Analyzer</title>
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Background -->
+    <div class="background"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo">
+            <div class="logo-icon">AI</div>
+            <span>Resume Analyzer</span>
+        </div>
+
+        <div class="nav-right">
+            <span class="status-dot"></span>
+            <span>AI Powered</span>
+        </div>
+    </nav>
+
+
+    <!-- Main Container -->
+    <main class="container">
+
+        <!-- Hero -->
+        <section class="hero">
+            <div class="badge">✦ SMART CAREER ANALYSIS</div>
+
+            <h1>
+                Analyze Your Resume with
+                <span>Artificial Intelligence</span>
+            </h1>
+
+            <p>
+                Upload your resume and compare it with a job description.
+                Get your ATS score, skill match, missing skills and
+                personalized suggestions.
+            </p>
+        </section>
+
+
+        <!-- Analyzer Card -->
+        <section class="analyzer-card">
+
+            <!-- Resume Upload -->
+            <div class="input-section">
+
+                <div class="section-title">
+                    <div>
+                        <h2>Upload Your Resume</h2>
+                        <p>Supported formats: PDF and DOCX</p>
+                    </div>
+                </div>
+
+                <label for="resumeUpload" class="upload-box" id="uploadBox">
+
+                    <input
+                        type="file"
+                        id="resumeUpload"
+                        accept=".pdf,.doc,.docx"
+                        hidden
+                    >
+
+                    <div class="upload-icon">↑</div>
+
+                    <h3>Click to upload your resume</h3>
+
+                    <p>or drag and drop your file here</p>
+
+                    <span class="file-info" id="fileName">
+                        No file selected
+                    </span>
+
+                </label>
+
+            </div>
+
+
+            <!-- Divider -->
+            <div class="divider">
+                <span></span>
+                <div>+</div>
+                <span></span>
+            </div>
+
+
+            <!-- Job Description -->
+            <div class="input-section">
+
+                <div class="section-title">
+                    <div>
+                        <h2>Job Description</h2>
+                        <p>Paste the job description you want to match</p>
+                    </div>
+
+                    <span id="wordCount">0 words</span>
+                </div>
+
+                <textarea
+                    id="jobDescription"
+                    placeholder="Example:
+
+We are looking for a Python Developer with experience in Machine Learning, SQL, Flask and Artificial Intelligence.
+
+Required Skills:
+• Python
+• Machine Learning
+• SQL
+• Data Analysis
+• Flask
+• Communication
+"
+                ></textarea>
+
+            </div>
+
+
+            <!-- Analyze Button -->
+            <button id="analyzeBtn">
+
+                <span>✦</span>
+
+                <span>Analyze Resume with AI</span>
+
+                <span class="arrow">→</span>
+
+            </button>
+
+        </section>
+
+
+        <!-- Loading -->
+        <section class="loading hidden" id="loading">
+
+            <div class="spinner"></div>
+
+            <h2>AI is analyzing your resume...</h2>
+
+            <p>
+                Extracting skills, comparing job requirements and calculating
+                your compatibility score.
+            </p>
+
+        </section>
+
+
+        <!-- Results -->
+        <section class="results hidden" id="results">
+
+            <div class="results-header">
+
+                <div>
+                    <span class="result-badge">ANALYSIS COMPLETE</span>
+
+                    <h2>Your Resume Analysis</h2>
+
+                    <p>
+                        Here is how well your resume matches the job description.
+                    </p>
+                </div>
+
+                <button class="reanalyze" id="reanalyzeBtn">
+                    ↻ Analyze Again
+                </button>
+
+            </div>
+
+
+            <!-- Score Cards -->
+            <div class="score-grid">
+
+                <div class="score-card">
+
+                    <div class="score-title">
+                        <span>ATS Score</span>
+                        <span>📄</span>
+                    </div>
+
+                    <div class="circle-score">
+                        <svg viewBox="0 0 120 120">
+
+                            <circle
+                                cx="60"
+                                cy="60"
+                                r="50"
+                                class="circle-bg"
+                            ></circle>
+
+                            <circle
+                                cx="60"
+                                cy="60"
+                                r="50"
+                                class="circle-progress"
+                                id="atsCircle"
+                            ></circle>
+
+                        </svg>
+
+                        <div class="score-number" id="atsScore">
+                            0%
+                        </div>
+                    </div>
+
+                    <p>Resume optimization score</p>
+
+                </div>
+
+
+                <div class="score-card">
+
+                    <div class="score-title">
+                        <span>Job Match</span>
+                        <span>🎯</span>
+                    </div>
+
+                    <div class="circle-score">
+                        <svg viewBox="0 0 120 120">
+
+                            <circle
+                                cx="60"
+                                cy="60"
+                                r="50"
+                                class="circle-bg"
+                            ></circle>
+
+                            <circle
+                                cx="60"
+                                cy="60"
+                                r="50"
+                                class="circle-progress purple"
+                                id="matchCircle"
+                            ></circle>
+
+                        </svg>
+
+                        <div class="score-number" id="matchScore">
+                            0%
+                        </div>
+                    </div>
+
+                    <p>Compatibility with this job</p>
+
+                </div>
+
+
+                <div class="score-card">
+
+                    <div class="score-title">
+                        <span>Skills Found</span>
+                        <span>⚡</span>
+                    </div>
+
+                    <div class="big-number" id="skillsFound">
+                        0
+                    </div>
+
+                    <p>Relevant skills detected</p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Skills Grid -->
+            <div class="analysis-grid">
+
+
+                <!-- Matching Skills -->
+                <div class="analysis-card">
+
+                    <div class="card-heading">
+
+                        <div class="heading-icon green">
+                            ✓
+                        </div>
+
+                        <div>
+                            <h3>Matching Skills</h3>
+                            <p>Skills found in your resume</p>
+                        </div>
+
+                    </div>
+
+                    <div
+                        class="skills-container"
+                        id="matchingSkills"
+                    ></div>
+
+                </div>
+
+
+                <!-- Missing Skills -->
+                <div class="analysis-card">
+
+                    <div class="card-heading">
+
+                        <div class="heading-icon red">
+                            !
+                        </div>
+
+                        <div>
+                            <h3>Missing Skills</h3>
+                            <p>Skills requested for this job</p>
+                        </div>
+
+                    </div>
+
+                    <div
+                        class="skills-container"
+                        id="missingSkills"
+                    ></div>
+
+                </div>
+
+            </div>
+
+
+            <!-- AI Suggestions -->
+            <div class="suggestions-card">
+
+                <div class="suggestion-header">
+
+                    <div class="heading-icon purple-bg">
+                        ✦
+                    </div>
+
+                    <div>
+                        <h3>AI Improvement Suggestions</h3>
+
+                        <p>
+                            Improve your resume to increase your chances
+                            of getting shortlisted.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div
+                    class="suggestions-list"
+                    id="suggestionsList"
+                ></div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer>
+
+        <p>
+            AI Resume Analyzer
+            <span>•</span>
+            Powered by Artificial Intelligence
+        </p>
+
+    </footer>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>
+
