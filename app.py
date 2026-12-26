@@ -1,6 +1,7 @@
 
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
+from werkzeug.exceptions import RequestEntityTooLarge
 from dotenv import load_dotenv
 from google import genai
 from pypdf import PdfReader
@@ -33,11 +34,8 @@ if not API_KEY:
 app = Flask(__name__)
 CORS(app)
 
-UPLOAD_FOLDER = "uploads"
-
-app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
-
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+# Process uploads in memory; do not store candidate files in a public directory.
+app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
 
 
 # ==============================
@@ -135,12 +133,9 @@ def home():
 
 @app.route("/<path:filename>")
 def static_files(filename):
-
-    return send_from_directory(
-        ".",
-        filename
-    )
-
+    if filename not in {"style.css", "script.js"}:
+        return jsonify({"error": "Not found."}), 404
+    return send_from_directory(".", filename)
 
 # ==============================
 # ANALYZE RESUME
@@ -184,49 +179,20 @@ def analyze_resume():
             }), 400
 
 
-        # --------------------------
-        # SAVE FILE
-        # --------------------------
+        if len(job_description) > 12000:
+            return jsonify({"error": "Job description is too long."}), 400
 
-        filename = resume.filename
+        # Validate extension before parsing; read directly from the uploaded stream.
+        extension = resume.filename.lower().rsplit(".", 1)[-1]
+        if extension not in {"pdf", "docx"}:
+            return jsonify({"error": "Only PDF and DOCX files are supported."}), 400
+        try:
+            resume_text = extract_pdf_text(resume.stream) if extension == "pdf" else extract_docx_text(resume.stream)
+        except Exception:
+            return jsonify({"error": "Unable to read this PDF or DOCX file."}), 400
 
-        file_path = os.path.join(
-            app.config["UPLOAD_FOLDER"],
-            filename
-        )
-
-        resume.save(file_path)
-
-
-        # --------------------------
-        # EXTRACT RESUME TEXT
-        # --------------------------
-
-        extension = filename.lower().split(".")[-1]
-
-
-        if extension == "pdf":
-
-            resume_text = extract_pdf_text(
-                file_path
-            )
-
-
-        elif extension == "docx":
-
-            resume_text = extract_docx_text(
-                file_path
-            )
-
-
-        else:
-
-            return jsonify({
-                "error":
-                "Only PDF and DOCX files are supported."
-            }), 400
-
-
+        if len(resume_text) > 60000:
+            return jsonify({"error": "Extracted text is too long."}), 400
         if not resume_text.strip():
 
             return jsonify({
@@ -311,15 +277,8 @@ Rules:
         )
 
 
-        # --------------------------
-        # DELETE TEMP FILE
-        # --------------------------
-
-        try:
-            os.remove(file_path)
-        except:
-            pass
-
+        if not isinstance(analysis_result, dict):
+            return jsonify({"error": "AI returned an invalid response."}), 502
 
         # --------------------------
         # RETURN RESULT
@@ -338,14 +297,15 @@ Rules:
         }), 500
 
 
-    except Exception as error:
+    except RequestEntityTooLarge:
+        raise
+    except Exception:
+        app.logger.exception("Resume analysis failed")
+        return jsonify({"error": "Unable to analyze the resume. Please try again."}), 500
 
-        print("ERROR:", error)
-
-        return jsonify({
-            "error": str(error)
-        }), 500
-
+@app.errorhandler(413)
+def upload_too_large(error):
+    return jsonify({"error": "Upload exceeds the 10 MB request limit."}), 413
 
 # ==============================
 # RUN APP
@@ -354,5 +314,5 @@ Rules:
 if __name__ == "__main__":
 
     app.run(
-        debug=True
+        debug=False
     )
